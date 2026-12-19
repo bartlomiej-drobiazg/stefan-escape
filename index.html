@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ucieczka Stefana</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="game-shell">
+    <!-- Górny pasek HUD w stylu retro -->
+    <header id="hud" class="hud hidden" aria-label="Pasek stanu gry">
+      <div class="hud-group hud-hearts" id="hud-hearts" title="Życia Stefana">
+        <span class="heart full" data-index="0">♥</span>
+        <span class="heart full" data-index="1">♥</span>
+        <span class="heart full" data-index="2">♥</span>
+      </div>
+      <div class="hud-group hud-level">
+        <span class="hud-label">POZIOM</span>
+        <span id="hud-level" class="hud-value">1/3</span>
+      </div>
+      <div class="hud-group hud-canes">
+        <span class="cane-icon" aria-hidden="true"></span>
+        <span id="hud-canes" class="hud-value">0/5</span>
+      </div>
+      <div class="hud-group hud-timer">
+        <span class="hud-label">CZAS</span>
+        <span id="hud-timer" class="hud-value">00:00</span>
+      </div>
+      <div class="hud-group hud-actions">
+        <button id="btn-restart-hud" class="hud-btn" type="button" title="Restart poziomu (R)">↻</button>
+        <button id="btn-pause-hud" class="hud-btn" type="button" title="Pauza (P / Esc)">❚❚</button>
+        <button id="btn-mute" class="hud-btn" type="button" title="Wycisz / włącz dźwięk (M)">🔊</button>
+      </div>
+    </header>
+
+    <!-- Główny kontener ekranu gry 16:9 -->
+    <main class="stage-wrap">
+      <canvas id="game-canvas" width="480" height="270" tabindex="0"></canvas>
+
+      <!-- Pasek nazwy poziomu (krótki toast po wejściu na poziom) -->
+      <div id="level-banner" class="level-banner hidden">
+        <span id="level-banner-num">POZIOM 1</span>
+        <span id="level-banner-name">Hala Pakowania</span>
+      </div>
+
+      <!-- Ekran startowy (MENU) -->
+      <section id="overlay-menu" class="overlay overlay-menu">
+        <div class="panel panel-menu">
+          <p class="eyebrow">FABRYKA ZABAWEK · 198X</p>
+          <h1 class="game-title">Ucieczka Stefana</h1>
+          <p class="subtitle">Pomóż elfowi Stefanowi wydostać się z fabryki i dotrzeć do domku Świętego Mikołaja!</p>
+          <div class="menu-buttons">
+            <button id="btn-play" class="pixel-btn primary" type="button">GRAJ</button>
+            <button id="btn-mute-menu" class="pixel-btn secondary" type="button">Dźwięk: WŁ</button>
+          </div>
+          <div class="controls-legend" aria-label="Sterowanie">
+            <div><kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd> <span>Bieg</span></div>
+            <div><kbd>W</kbd> / <kbd>Spacja</kbd> / <kbd>↑</kbd> <span>Skok</span></div>
+            <div><kbd>E</kbd> / <kbd>F</kbd> / <kbd>Shift</kbd> <span>Dźwignia / Chwyć skrzynię</span></div>
+            <div><kbd>R</kbd> <span>Restart</span> · <kbd>P</kbd>/<kbd>Esc</kbd> <span>Pauza</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Pauza -->
+      <section id="overlay-pause" class="overlay hidden">
+        <div class="panel">
+          <h2 class="panel-title">PAUZA</h2>
+          <p id="pause-level-name" class="panel-sub">Poziom 1 – Hala Pakowania</p>
+          <div class="panel-buttons">
+            <button id="btn-resume" class="pixel-btn primary" type="button">Wznów</button>
+            <button id="btn-pause-restart" class="pixel-btn secondary" type="button">Restart poziomu</button>
+            <button id="btn-pause-menu" class="pixel-btn ghost" type="button">Menu główne</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Ukończenie poziomu -->
+      <section id="overlay-level-complete" class="overlay hidden">
+        <div class="panel">
+          <p class="eyebrow success">DRZWI OTWARTE!</p>
+          <h2 class="panel-title" id="complete-title">Poziom ukończony!</h2>
+          <div class="stats-grid">
+            <div class="stat">
+              <span class="stat-label">Cukrowe laski</span>
+              <span class="stat-value" id="complete-canes">0/5</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">Czas poziomu</span>
+              <span class="stat-value" id="complete-time">00:00</span>
+            </div>
+          </div>
+          <div class="panel-buttons">
+            <button id="btn-next-level" class="pixel-btn primary" type="button">Następny poziom</button>
+            <button id="btn-complete-replay" class="pixel-btn secondary" type="button">Powtórz poziom</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Przegrana -->
+      <section id="overlay-game-over" class="overlay hidden">
+        <div class="panel">
+          <p class="eyebrow danger">AUĆ! UDERZENIE!</p>
+          <h2 class="panel-title">Koniec serduszek</h2>
+          <p class="panel-sub">Nie poddawaj się, Stefan! Domek Mikołaja już blisko.</p>
+          <div class="panel-buttons">
+            <button id="btn-retry" class="pixel-btn primary" type="button">Spróbuj ponownie</button>
+            <button id="btn-gameover-menu" class="pixel-btn ghost" type="button">Menu główne</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Finał / Wygrana (nałożona delikatnie na animowaną scenę domku Mikołaja) -->
+      <section id="overlay-victory" class="overlay overlay-victory hidden">
+        <div class="panel panel-victory">
+          <p class="eyebrow success">MISJA ZAKOŃCZONA!</p>
+          <h2 class="panel-title">Udało się, Stefanie!</h2>
+          <p class="panel-sub">Dotarłeś do ciepłego domku Świętego Mikołaja.</p>
+          <div class="stats-grid">
+            <div class="stat">
+              <span class="stat-label">Całkowity czas</span>
+              <span class="stat-value" id="victory-time">00:00</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">Cukrowe laski</span>
+              <span class="stat-value" id="victory-canes">0/15</span>
+            </div>
+          </div>
+          <div class="panel-buttons">
+            <button id="btn-play-again" class="pixel-btn primary" type="button">Zagraj ponownie</button>
+            <button id="btn-victory-menu" class="pixel-btn ghost" type="button">Menu główne</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Dyskretna podpowiedź kontekstowa na dole -->
+    <footer class="footer-hint">
+      <span><kbd>A</kbd><kbd>D</kbd>/<kbd>←</kbd><kbd>→</kbd> Bieg</span>
+      <span><kbd>Spacja</kbd>/<kbd>W</kbd>/<kbd>↑</kbd> Skok</span>
+      <span><kbd>E</kbd>/<kbd>F</kbd>/<kbd>Shift</kbd> Dźwignia / Skrzynia</span>
+      <span><kbd>R</kbd> Restart</span>
+      <span><kbd>P</kbd>/<kbd>Esc</kbd> Pauza</span>
+      <span><kbd>M</kbd> Dźwięk</span>
+    </footer>
+  </div>
+
+  <!-- Klasyczne skrypty bez ES modules (pełna zgodność z protokołem file://) -->
+  <script src="src/config.js"></script>
+  <script src="src/audio.js"></script>
+  <script src="src/sprites.js"></script>
+  <script src="src/levels.js"></script>
+  <script src="src/physics.js"></script>
+  <script src="src/game.js"></script>
+</body>
+</html>
