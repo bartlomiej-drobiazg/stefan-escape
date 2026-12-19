@@ -75,9 +75,10 @@ window.StefanGame = window.StefanGame || {};
   var hearts = CFG.MAX_HEARTS;
   var levelTime = 0;
   var totalTime = 0;
-  var levelBestCanes = []; // najlepsza liczba lasek na każdym ukończonym poziomie (dla sumy X/15)
+  var levelBestCanes = []; // najlepsza liczba lasek na każdym ukończonym poziomie (dla sumy X/30)
   var hazards = [];
   var spawners = [];
+  var reindeers = [];
   var particles = [];
   var snowflakes = [];
   var globalTime = 0;
@@ -217,6 +218,9 @@ window.StefanGame = window.StefanGame || {};
     });
 
     hazards = [];
+    reindeers = (SG.reindeer && def.reindeerSpawns)
+      ? SG.reindeer.createList(def.reindeerSpawns)
+      : [];
     particles = [];
 
     player = {
@@ -671,6 +675,33 @@ window.StefanGame = window.StefanGame || {};
       // Spadające przedmioty
       updateHazards(dt);
 
+      // Renifery (jeśli poziom posiada `reindeerSpawns`)
+      if (SG.reindeer && reindeers.length) {
+        SG.reindeer.updateAll(reindeers, level, player, dt, {
+          onHit: function (sourceX) {
+            damagePlayer(sourceX);
+          },
+          onDust: function (x, y, dir, isStrong) {
+            spawnParticles(x, y, isStrong ? 2 : 1, ['#d9b65f', '#a68238', '#e6d8be'], {
+              speed: isStrong ? 36 : 20,
+              vxBase: dir * (isStrong ? 26 : 10),
+              vyBase: -14,
+              life: 0.28,
+              gravity: 110
+            });
+          },
+          onBump: function (x, y) {
+            shake(2.0, 0.12);
+            spawnParticles(x, y, 7, ['#e6c57a', '#9c6632', '#fff3d1'], {
+              speed: 55,
+              vyBase: -22,
+              life: 0.34,
+              gravity: 180
+            });
+          }
+        });
+      }
+
       // Sprawdzenie dotarcia do drzwi wyjściowych
       var ex = level.exit.x * T + 2;
       var ey = (level.exit.y - 1) * T + 4;
@@ -771,7 +802,11 @@ window.StefanGame = window.StefanGame || {};
     }
 
     // Rysowanie aktywnego poziomu
-    SPR.drawFactoryBackground(ctx, globalTime, level.theme);
+    if (level.theme === 'stable' && SPR.drawStableBackground) {
+      SPR.drawStableBackground(ctx, globalTime);
+    } else {
+      SPR.drawFactoryBackground(ctx, globalTime, level.theme);
+    }
 
     // Kafelki statyczne
     for (var gy = 0; gy < level.grid.length; gy++) {
@@ -817,6 +852,11 @@ window.StefanGame = window.StefanGame || {};
     for (var cr = 0; cr < level.crates.length; cr++) {
       var crate = level.crates[cr];
       SPR.drawCrate(ctx, crate, crate === player.grabbedCrate);
+    }
+
+    // Renifery
+    if (SG.reindeer && reindeers.length) {
+      SG.reindeer.drawAll(ctx, reindeers, globalTime);
     }
 
     // Elf Stefan

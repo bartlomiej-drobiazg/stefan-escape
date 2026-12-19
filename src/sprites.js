@@ -844,8 +844,236 @@ window.StefanGame = window.StefanGame || {};
     }
   }
 
+  /**
+   * Ciepłe tło stajni z reniferami: ściany z drewnianych bali, boksy, bele siana,
+   * podkowy, okna ze śniegiem oraz migoczące latarnie naftowe.
+   */
+  function drawStableBackground(ctx, time) {
+    var grad = ctx.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, '#21140f');
+    grad.addColorStop(0.55, '#331f16');
+    grad.addColorStop(1, '#261710');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+
+    // Poziome bale drewniane z cieniowaniem między nimi
+    for (var ly = 16; ly < H; ly += 14) {
+      px(ctx, 0, ly, W, 12, (Math.floor(ly / 14) % 2 === 0) ? '#3b2418' : '#352015');
+      px(ctx, 0, ly, W, 2, '#4c2f20');
+      px(ctx, 0, ly + 12, W, 2, '#1e120c');
+    }
+
+    // Masywne pionowe słupy nośne stajni
+    var posts = [72, 192, 312, 428];
+    for (var p = 0; p < posts.length; p++) {
+      var sx = posts[p];
+      px(ctx, sx, 16, 12, H - 16, '#291810');
+      px(ctx, sx + 2, 16, 8, H - 16, '#472a1c');
+      px(ctx, sx + 2, 16, 2, H - 16, '#5c3826');
+      // Zastrzały pod sufitem
+      px(ctx, sx - 6, 18, 6, 4, '#362015');
+      px(ctx, sx + 12, 18, 6, 4, '#362015');
+    }
+
+    // Okna stajenne z mroźnym niebem i padającym śniegiem za szybą
+    var winXs = [108, 228, 348];
+    for (var w = 0; w < winXs.length; w++) {
+      var wx = winXs[w];
+      var wy = 36;
+      var ww = 54;
+      var wh = 44;
+      px(ctx, wx - 3, wy - 3, ww + 6, wh + 6, '#1f120c');
+      px(ctx, wx, wy, ww, wh, '#102145');
+      px(ctx, wx, wy + 26, ww, 18, '#1b3563');
+      // Zaspa i świerk za oknem
+      px(ctx, wx, wy + 36, ww, 8, '#c8daf5');
+      px(ctx, wx + 10, wy + 26, 10, 10, '#1f4252');
+      px(ctx, wx + 12, wy + 21, 6, 6, '#1f4252');
+      px(ctx, wx + 14, wy + 18, 2, 4, '#dcebff');
+      // Śnieg za szybą
+      ctx.fillStyle = '#edf5ff';
+      for (var sf = 0; sf < 8; sf++) {
+        var flx = wx + ((sf * 13 + Math.sin(time * 0.9 + sf + w) * 4 + ww) % ww);
+        var fly = wy + ((sf * 11 + time * (9 + (sf % 3) * 4)) % (wh - 2));
+        ctx.fillRect(Math.round(flx), Math.round(fly), 1, 1);
+      }
+      // Krzyżak okna + parapet ze szronem
+      px(ctx, wx + ww / 2 - 1, wy, 2, wh, '#291810');
+      px(ctx, wx, wy + wh / 2 - 1, ww, 2, '#291810');
+      px(ctx, wx - 4, wy + wh, ww + 8, 4, '#593622');
+      px(ctx, wx - 2, wy + wh - 1, ww + 4, 2, '#b9cce8');
+    }
+
+    // Dekoracyjne drewniane barierki boksów i podkowy w tle
+    var stalls = [22, 140, 260, 380];
+    for (var st = 0; st < stalls.length; st++) {
+      var bx = stalls[st];
+      px(ctx, bx, 178, 36, 4, '#593522');
+      px(ctx, bx, 192, 36, 4, '#4d2d1d');
+      px(ctx, bx + 4, 172, 4, 48, '#422518');
+      px(ctx, bx + 28, 172, 4, 48, '#422518');
+    }
+    // Podkowy na słupach
+    for (var h = 0; h < posts.length; h++) {
+      var hx = posts[h] + 3;
+      px(ctx, hx, 108, 6, 2, '#99a8bf');
+      px(ctx, hx, 110, 2, 4, '#99a8bf');
+      px(ctx, hx + 4, 110, 2, 4, '#99a8bf');
+    }
+
+    // Bele złocistego siana na drugim planie
+    drawHayBale(ctx, 20, 224);
+    drawHayBale(ctx, 44, 224);
+    drawHayBale(ctx, 32, 212);
+    drawHayBale(ctx, 376, 224);
+    drawHayBale(ctx, 400, 224);
+    drawHayBale(ctx, 218, 226);
+
+    // Ciepłe wiszące latarnie naftowe pod belkami
+    var lanterns = [90, 210, 330, 444];
+    for (var l = 0; l < lanterns.length; l++) {
+      var lx = lanterns[l];
+      var sway = Math.round(Math.sin(time * 1.4 + l * 1.5) * 1);
+      var glow = 0.16 + Math.sin(time * 6 + l * 2.1) * 0.035;
+      // Łańcuch i uchwyt
+      px(ctx, lx, 16, 2, 12, '#221b18');
+      // Ciepła poświata
+      ctx.fillStyle = 'rgba(255, 198, 92, ' + glow.toFixed(3) + ')';
+      ctx.beginPath();
+      ctx.arc(lx + 1 + sway, 33, 28, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255, 224, 130, ' + (glow * 1.15).toFixed(3) + ')';
+      ctx.beginPath();
+      ctx.arc(lx + 1 + sway, 33, 12, 0, Math.PI * 2);
+      ctx.fill();
+      // Klosz latarni
+      px(ctx, lx - 3 + sway, 27, 8, 2, '#3d2c22');
+      px(ctx, lx - 2 + sway, 29, 6, 7, '#ffcf5c');
+      px(ctx, lx - 1 + sway, 30, 4, 5, '#fff3b8');
+      px(ctx, lx - 3 + sway, 36, 8, 2, '#3d2c22');
+    }
+
+    // Drobinki kurzu / słomy tańczące w ciepłym świetle
+    ctx.fillStyle = 'rgba(255, 222, 140, 0.35)';
+    for (var m = 0; m < 16; m++) {
+      var mx = (m * 37 + Math.sin(time * 0.6 + m) * 10 + W) % W;
+      var my = 32 + ((m * 29 + time * 5) % (H - 56));
+      ctx.fillRect(Math.round(mx), Math.round(my), 1, 1);
+    }
+  }
+
+  function drawHayBale(ctx, x, y) {
+    px(ctx, x, y, 22, 12, '#997024');
+    px(ctx, x + 1, y + 1, 20, 10, '#c49635');
+    px(ctx, x + 1, y + 1, 20, 2, '#e0b852');
+    // Sznurki wiążące belę
+    px(ctx, x + 6, y, 2, 12, '#6e4323');
+    px(ctx, x + 14, y, 2, 12, '#6e4323');
+    // Wystające źdźbła
+    px(ctx, x - 2, y + 3, 2, 1, '#e0b852');
+    px(ctx, x + 22, y + 7, 2, 1, '#c49635');
+  }
+
+  /**
+   * Pixel-artowy renifer ze stajni Świętego Mikołaja:
+   * - animacja kroku (patrol),
+   * - pochylenie i tupanie + migający znak [!] (telegraph),
+   * - dynamiczny galop z obniżonym porożem (charge).
+   */
+  function drawReindeer(ctx, deer, time) {
+    var cx = Math.round(deer.x + deer.w / 2);
+    var bottom = Math.round(deer.y + deer.h);
+    var dir = deer.dir >= 0 ? 1 : -1;
+    var state = deer.state || 'patrol';
+    var isCharging = state === 'charge';
+    var isTelegraph = state === 'telegraph';
+    var isWalking = state === 'patrol' || isCharging;
+
+    var stepPhase = isCharging ? Math.floor(time * 18) % 2 : Math.floor(time * 8) % 2;
+    var bodyBob = isTelegraph ? (Math.floor(time * 18) % 2) : (isWalking && stepPhase === 0 ? -1 : 0);
+
+    // Miękki cień pod kopytami
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.32)';
+    ctx.fillRect(Math.round(deer.x + 1), bottom - 1, deer.w - 2, 2);
+
+    ctx.save();
+    ctx.translate(cx, bottom);
+    ctx.scale(dir, 1);
+
+    // Animowane nogi i ciemne kopyta
+    var lBack = isCharging ? -7 : (isWalking && stepPhase === 0 ? -6 : -4);
+    var lFront = isCharging ? 4 : (isWalking && stepPhase === 0 ? 3 : 1);
+    var stompLift = (isTelegraph && Math.floor(time * 18) % 2 === 0) ? -2 : 0;
+
+    px(ctx, lBack, -5, 2, 4, '#6b3b1e');
+    px(ctx, lBack, -2, 2, 2, '#24140c');
+    px(ctx, -3, -5, 2, 4, '#8a4f2c');
+    px(ctx, -3, -2, 2, 2, '#24140c');
+
+    px(ctx, lFront, -5, 2, 4, '#6b3b1e');
+    px(ctx, lFront, -2, 2, 2, '#24140c');
+    px(ctx, 4, -5 + stompLift, 2, 4, '#8a4f2c');
+    px(ctx, 4, -2 + stompLift, 2, 2, '#24140c');
+
+    // Tułów renifera + jasny brzuszek i ogonek
+    px(ctx, -7, -10 + bodyBob, 13, 6, '#5c3118');
+    px(ctx, -6, -10 + bodyBob, 11, 5, '#8f5430');
+    px(ctx, -5, -10 + bodyBob, 9, 2, '#ad6b3e');
+    px(ctx, -4, -6 + bodyBob, 7, 1, '#ebd7b5');
+    // Ogon
+    px(ctx, -9, -9 + bodyBob, 2, 3, '#f2e4c7');
+
+    // Szyja i czerwona obroża ze złotym dzwoneczkiem
+    var headDrop = (isTelegraph || isCharging) ? 2 : 0;
+    px(ctx, 3, -13 + bodyBob + headDrop, 4, 5, '#8f5430');
+    px(ctx, 2, -10 + bodyBob + Math.floor(headDrop / 2), 6, 2, '#d93848');
+    px(ctx, 7, -9 + bodyBob + Math.floor(headDrop / 2), 2, 2, '#f5c242');
+
+    // Głowa i pyszczek
+    px(ctx, 3, -15 + bodyBob + headDrop, 7, 5, '#6e3e20');
+    px(ctx, 4, -14 + bodyBob + headDrop, 6, 4, '#9c5d36');
+    // Ucho
+    px(ctx, 2, -16 + bodyBob + headDrop, 2, 2, '#7d4726');
+    // Oko (groźniejsze podczas szarży!)
+    px(ctx, 6, -13 + bodyBob + headDrop, 1, 1, '#1a0e09');
+    if (isTelegraph || isCharging) {
+      px(ctx, 5, -14 + bodyBob + headDrop, 3, 1, '#2b140d');
+    }
+    // Czerwony nosek (jak Rudolf!)
+    px(ctx, 9, -12 + bodyBob + headDrop, 2, 2, isCharging ? '#ff4d5a' : '#d93848');
+
+    // Rozgałęzione poroże
+    var antY = -15 + bodyBob + headDrop;
+    px(ctx, 4, antY - 3, 1, 3, '#52301b');
+    px(ctx, 3, antY - 5, 2, 2, '#6e4225');
+    px(ctx, 6, antY - 4, 1, 4, '#52301b');
+    px(ctx, 7, antY - 6, 2, 2, '#855331');
+    px(ctx, 5, antY - 6, 1, 2, '#855331');
+
+    ctx.restore();
+
+    // Sygnalizacja [!] przed szarżą (poza ctx.scale, aby znak nie był odwrócony)
+    if (isTelegraph) {
+      var blink = Math.floor(time * 20) % 2 === 0;
+      var wx = cx - 4;
+      var wy = bottom - 29;
+      px(ctx, wx - 1, wy - 1, 10, 10, '#1c0f0a');
+      px(ctx, wx, wy, 8, 8, blink ? '#ff4252' : '#ffd166');
+      px(ctx, wx + 3, wy + 1, 2, 4, '#1c0f0a');
+      px(ctx, wx + 3, wy + 6, 2, 1, '#1c0f0a');
+    } else if (isCharging) {
+      // Kreski prędkości za szarżującym reniferem
+      ctx.fillStyle = 'rgba(255, 238, 194, 0.55)';
+      var sx = dir > 0 ? deer.x - 5 : deer.x + deer.w + 1;
+      ctx.fillRect(Math.round(sx), Math.round(deer.y + 4), 4, 1);
+      ctx.fillRect(Math.round(sx - dir * 2), Math.round(deer.y + 8), 5, 1);
+    }
+  }
+
   SG.sprites = {
     drawFactoryBackground: drawFactoryBackground,
+    drawStableBackground: drawStableBackground,
+    drawReindeer: drawReindeer,
     drawTile: drawTile,
     drawConveyor: drawConveyor,
     drawCrate: drawCrate,
